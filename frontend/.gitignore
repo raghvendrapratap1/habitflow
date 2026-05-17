@@ -1,0 +1,89 @@
+# =========================
+# Logs
+# =========================
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# =========================
+# Dependencies
+# =========================
+node_modules/
+
+# =========================
+# Build folders
+# =========================
+dist/
+build/
+dist-ssr/
+coverage/
+
+# =========================
+# TypeScript
+# =========================
+*.tsbuildinfo
+
+# =========================
+# Environment variables
+# =========================
+.env
+.env.*
+!.env.example
+
+# =========================
+# Local files
+# =========================
+*.local
+
+# =========================
+# OS files
+# =========================
+.DS_Store
+Thumbs.db
+
+# =========================
+# IDE / Editor
+# =========================
+.vscode/*
+!.vscode/extensions.json
+
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# =========================
+# Temporary files
+# =========================
+tmp/
+temp/
+
+# =========================
+# Cache files
+# =========================
+.cache/
+.parcel-cache/
+.next/
+.nuxt/
+
+# =========================
+# Testing
+# =========================
+coverage/
+jest-html-reporters-*
+
+# =========================
+# MongoDB
+# =========================
+*.mongodb
+
+# =========================
+# Optional uploads folder
+# =========================
+uploads/
