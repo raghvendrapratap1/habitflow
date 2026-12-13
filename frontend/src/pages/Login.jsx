@@ -6,14 +6,18 @@ import toast from 'react-hot-toast';
 import { loginUser } from '../features/auth/authSlice';
 
 export default function Login() {
-  const dispatch  = useDispatch();
-  const navigate  = useNavigate();
-  const { loading, error } = useSelector(s => s.auth);
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const { loading } = useSelector((s) => s.auth);
   const [form, setForm] = useState({ email: '', password: '' });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const res = await dispatch(loginUser(form));
+    const email = form.email.trim().toLowerCase();
+    if (!email || !form.password) {
+      return toast.error('Email and password are required');
+    }
+    const res = await dispatch(loginUser({ email, password: form.password }));
     if (res.meta.requestStatus === 'fulfilled') {
       toast.success('Welcome back! 🎉');
       navigate('/');
@@ -26,8 +30,7 @@ export default function Login() {
     <div style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center', padding:'20px' }}>
       <motion.div
         initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
-        className="glass-card"
-        style={{ width: '100%', maxWidth: '420px', padding: '48px 40px' }}
+        className="glass-card auth-card"
       >
         <div style={{ textAlign:'center', marginBottom:'40px' }}>
           <div style={{ fontSize:'48px', marginBottom:'12px' }}>🔥</div>

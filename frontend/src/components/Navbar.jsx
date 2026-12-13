@@ -33,7 +33,7 @@ export default function Navbar() {
       {/* Right section */}
       <div className="nav-right" style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
         {/* Streak indicator */}
-        <div style={{
+        <div className="nav-streak-pill" style={{
           display: 'flex', alignItems: 'center', gap: '6px',
           padding: '6px 14px', borderRadius: '20px',
           background: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.25)',
@@ -43,16 +43,16 @@ export default function Navbar() {
         </div>
 
         {/* Avatar + name */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
           <div style={{
-            width: '34px', height: '34px', borderRadius: '50%',
+            width: '34px', height: '34px', borderRadius: '50%', flexShrink: 0,
             background: 'linear-gradient(135deg,#7C3AED,#EC4899)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontWeight: 700, fontSize: '14px', color: 'white',
           }}>
             {user?.name?.charAt(0).toUpperCase()}
           </div>
-          <span style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
+          <span className="nav-user-greeting nav-user-name" style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
             Hey, <strong style={{ color: 'var(--text-primary)' }}>{user?.name}</strong> 👋
           </span>
         </div>

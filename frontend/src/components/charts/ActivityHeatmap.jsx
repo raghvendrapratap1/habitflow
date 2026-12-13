@@ -10,7 +10,7 @@ export default function ActivityHeatmap({ logs = [] }) {
 
   // Count logs per day
   const logCounts = logs.reduce((acc, log) => {
-    const d = format(new Date(log.completedAt), 'yyyy-MM-dd');
+    const d = log.dayKey || format(new Date(log.completedAt), 'yyyy-MM-dd');
     acc[d] = (acc[d] || 0) + 1;
     return acc;
   }, {});
@@ -45,18 +45,18 @@ export default function ActivityHeatmap({ logs = [] }) {
   };
 
   return (
-    <div className="glass-card" style={{ padding: '28px', position: 'relative', overflow: 'hidden' }}>
+    <div className="glass-card heatmap-card">
       {/* Background glow for the streak */}
       <div style={{
         position: 'absolute', top: '-50px', right: '-50px', width: '150px', height: '150px',
         background: currentStreak > 0 ? '#FBBF24' : 'transparent', opacity: 0.1, filter: 'blur(40px)', pointerEvents: 'none'
       }} />
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '24px' }}>
+      <div className="heatmap-header">
         <h3 style={{ fontWeight: 800, fontSize: '18px', margin: 0 }}>🔥 Activity Pulse</h3>
         
         {/* Streak display */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           <span style={{ fontSize: '12px', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600 }}>Global Streak</span>
           <motion.div 
             key={currentStreak}
@@ -75,7 +75,7 @@ export default function ActivityHeatmap({ logs = [] }) {
         </div>
       </div>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+      <div className="heatmap-grid">
         {days.map((day, i) => {
           const dateStr = format(day, 'yyyy-MM-dd');
           const count = logCounts[dateStr] || 0;
@@ -87,11 +87,10 @@ export default function ActivityHeatmap({ logs = [] }) {
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: i * 0.005 }}
               title={`${format(day, 'MMM d, yyyy')}: ${count} habits completed`}
+              className="heatmap-cell"
               style={{
-                width: '16px', height: '16px', borderRadius: '4px',
                 background: theme.bg,
                 boxShadow: theme.shadow,
-                cursor: 'pointer', transition: 'all 0.2s'
               }}
               onMouseEnter={e => e.target.style.transform = 'scale(1.4)'}
               onMouseLeave={e => e.target.style.transform = 'scale(1)'}
@@ -101,7 +100,7 @@ export default function ActivityHeatmap({ logs = [] }) {
       </div>
 
       {/* Legend */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginTop: '24px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+      <div className="heatmap-legend">
         <span style={{ fontWeight: 600 }}>Less</span>
         {[0, 1, 2, 3, 4].map(level => {
           const theme = getTheme(level);

@@ -12,6 +12,11 @@ function PrivateRoute({ children }) {
   return token ? children : <Navigate to="/login" replace />;
 }
 
+function PublicRoute({ children }) {
+  const token = useSelector(s => s.auth.token);
+  return token ? <Navigate to="/" replace /> : children;
+}
+
 export default function App() {
   const dispatch = useDispatch();
   const token = useSelector(s => s.auth.token);
@@ -29,9 +34,10 @@ export default function App() {
         style: { background: '#1a1a3e', color: '#f0f0ff', border: '1px solid rgba(255,255,255,0.1)' }
       }} />
       <Routes>
-        <Route path="/login"    element={<Login />} />
-        <Route path="/register" element={<Register />} />
+        <Route path="/login"    element={<PublicRoute><Login /></PublicRoute>} />
+        <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
         <Route path="/" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

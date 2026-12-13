@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { format } from 'date-fns';
 import api from '../api/axios';
 
 export default function StreakBadge({ habitId, color = '#7C3AED', onLoaded, refreshKey = 0 }) {
@@ -8,14 +8,23 @@ export default function StreakBadge({ habitId, color = '#7C3AED', onLoaded, refr
 
   useEffect(() => {
     if (!habitId) return;
-    setLoading(true);
-    api.get(`/logs/${habitId}/streaks`)
-      .then(res => {
+    let cancelled = false;
+    const dayKey = format(new Date(), 'yyyy-MM-dd');
+
+    api.get(`/logs/${habitId}/streaks`, { params: { dayKey } })
+      .then((res) => {
+        if (cancelled) return;
         setStreaks(res.data);
+        setLoading(false);
         if (onLoaded) onLoaded(res.data.isDoneToday);
       })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+      .catch(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [habitId, onLoaded, refreshKey]);
 
   if (loading) return <div style={{ width: '80px' }}></div>;

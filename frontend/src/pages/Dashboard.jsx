@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { fetchHabits, deleteHabit } from '../features/habits/habitsSlice';
-import { logout } from '../features/auth/authSlice';
 import api from '../api/axios';
 import HabitCard    from '../components/HabitCard';
 import WeeklyChart  from '../components/charts/WeeklyChart';
@@ -11,70 +10,51 @@ import MonthlyChart from '../components/charts/MonthlyChart';
 import ActivityHeatmap from '../components/charts/ActivityHeatmap';
 import Navbar       from '../components/Navbar';
 import HabitForm    from '../components/HabitForm';
-import { format, subDays, startOfDay } from 'date-fns';
+import { format } from 'date-fns';
 
-const ICONS = ['⭐','🏋️','📚','💻','🧘','🎯','💪','🌙','🍎','✍️','🚴','🎸'];
-const COLORS = ['#7C3AED','#EC4899','#06B6D4','#F97316','#10B981','#FBBF24'];
+const DAILY_QUOTES = [
+  { content: 'We are what we repeatedly do. Excellence, then, is not an act, but a habit.', author: 'Aristotle' },
+  { content: 'Success is the product of daily habits—not once-in-a-lifetime transformations.', author: 'James Clear' },
+  { content: 'Small daily improvements over time lead to stunning results.', author: 'Robin Sharma' },
+  { content: 'Motivation is what gets you started. Habit is what keeps you going.', author: 'Jim Ryun' },
+  { content: 'First forget inspiration. Habit is more dependable.', author: 'Octavia Butler' },
+  { content: 'You do not rise to the level of your goals. You fall to the level of your systems.', author: 'James Clear' },
+  { content: 'Chains of habit are too light to be felt until they are too heavy to be broken.', author: 'Warren Buffett' },
+];
+
+const getDailyQuote = () => {
+  const dayIndex = Math.floor(Date.now() / (1000 * 60 * 60 * 24)) % DAILY_QUOTES.length;
+  return DAILY_QUOTES[dayIndex];
+};
 
 export default function Dashboard() {
   const dispatch = useDispatch();
-  const { user }   = useSelector(s => s.auth);
-  const { items: habits, loading } = useSelector(s => s.habits);
+  const { items: habits, loading, error } = useSelector((s) => s.habits);
   const [showForm, setShowForm] = useState(false);
   const [editHabitData, setEditHabitData] = useState(null);
   const [allLogs, setAllLogs] = useState([]);
-  const [weeklyStats, setWeeklyStats] = useState([]);
-  const [quote, setQuote] = useState({ content: '"We are what we repeatedly do. Excellence, then, is not an act, but a habit."', author: 'Aristotle' });
+  const [quote] = useState(getDailyQuote);
 
-  const fetchAllLogs = async () => {
+  const loadAllLogs = useCallback(async () => {
     try {
       const res = await api.get('/logs');
       setAllLogs(res.data.logs || []);
-      
-      // Calculate weekly stats (last 7 days completions per day)
-      const weekAgo = startOfDay(subDays(new Date(), 7));
-      const recentLogs = (res.data.logs || []).filter(l => new Date(l.completedAt) >= weekAgo);
-      const stats = recentLogs.map(l => format(new Date(l.completedAt), 'EEE'));
-      setWeeklyStats(stats);
     } catch (err) {
       console.error('Failed to fetch logs', err);
     }
-  };
+  }, []);
 
-  const fetchDailyQuote = async () => {
-    const todayKey = format(new Date(), 'yyyy-MM-dd');
-    try {
-      const cached = localStorage.getItem('dailyQuote');
-      if (cached) {
-        const stored = JSON.parse(cached);
-        if (stored?.date === todayKey && stored?.content) {
-          setQuote({ content: stored.content, author: stored.author || 'Unknown' });
-          return;
-        }
-      }
-    } catch (err) {
-      console.warn('Failed to read cached quote', err);
-    }
-
-    try {
-      const res = await fetch('https://api.quotable.io/random?tags=motivational|inspirational');
-      if (!res.ok) throw new Error('Quote fetch failed');
-      const data = await res.json();
-      const nextQuote = {
-        content: data.content || quote.content,
-        author: data.author || 'Unknown',
-      };
-      setQuote(nextQuote);
-      localStorage.setItem('dailyQuote', JSON.stringify({ date: todayKey, ...nextQuote }));
-    } catch (err) {
-      console.error('Failed to fetch daily quote', err);
-    }
-  };
-
-  useEffect(() => { 
-    dispatch(fetchHabits()); 
-    fetchAllLogs();
-    fetchDailyQuote();
+  useEffect(() => {
+    let active = true;
+    dispatch(fetchHabits());
+    api.get('/logs')
+      .then((res) => {
+        if (active) setAllLogs(res.data.logs || []);
+      })
+      .catch((err) => {
+        console.error('Failed to fetch logs', err);
+      });
+    return () => { active = false; };
   }, [dispatch]);
 
   const handleEdit = (habit) => {
@@ -83,8 +63,13 @@ export default function Dashboard() {
   };
 
   const handleDelete = async (id) => {
-    await dispatch(deleteHabit(id));
-    toast.success('Habit removed');
+    const res = await dispatch(deleteHabit(id));
+    if (res.meta.requestStatus === 'fulfilled') {
+      toast.success('Habit removed');
+      loadAllLogs();
+    } else {
+      toast.error(res.payload || 'Failed to delete habit');
+    }
   };
 
   return (
@@ -92,11 +77,11 @@ export default function Dashboard() {
 
       <Navbar />
 
-      <div style={{ maxWidth:'800px', margin:'0 auto', padding:'40px 24px' }}>
+      <div className="dashboard-container">
         {/* Header */}
-        <div className="header-actions" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:'40px', flexWrap:'wrap', gap:'16px' }}>
+        <div className="header-actions" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:'32px', flexWrap:'wrap', gap:'16px' }}>
           <div>
-            <h1 style={{ fontSize:'36px', fontWeight:800, marginBottom:'6px' }}>Your Habits</h1>
+            <h1 className="dashboard-title">Your Habits</h1>
             <p style={{ color:'var(--text-secondary)', marginBottom:'6px' }}>{habits.length} habits tracked • Keep the streak alive! 🔥</p>
             <p style={{ color:'rgba(134,239,172,0.9)', fontSize:'14px' }}>Today is {format(new Date(), 'do MMM yyyy')}</p>
           </div>
@@ -123,6 +108,11 @@ export default function Dashboard() {
         <div style={{ marginBottom: '48px' }}>
           {loading ? (
             <p style={{ color:'var(--text-secondary)', textAlign:'center', padding:'60px' }}>Loading your habits...</p>
+          ) : error ? (
+            <div className="glass-card" style={{ padding:'40px', textAlign:'center' }}>
+              <p style={{ color:'#EF4444', marginBottom:'12px' }}>{error}</p>
+              <button className="btn-glow" onClick={() => dispatch(fetchHabits())}>Retry</button>
+            </div>
           ) : habits.length === 0 ? (
             <motion.div initial={{ opacity:0 }} animate={{ opacity:1 }} className="glass-card"
               style={{ padding:'60px', textAlign:'center' }}>
@@ -138,7 +128,7 @@ export default function Dashboard() {
                   onEdit={handleEdit}
                   onRefresh={() => {
                     dispatch(fetchHabits());
-                    fetchAllLogs();
+                    loadAllLogs();
                   }}
                 />
               ))}
@@ -151,7 +141,7 @@ export default function Dashboard() {
         <div style={{ display:'flex', flexDirection:'column', gap:'20px' }}>
           
           {/* Stats cards (Row of 4) */}
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(150px, 1fr))', gap:'16px' }}>
+          <div className="stats-grid">
             {[
               { label:'Total Habits', value: habits.length, icon:'📋', color:'#7C3AED' },
               { label:'Daily Habits', value: habits.filter(h=>h.frequency==='daily').length, icon:'🔁', color:'#EC4899' },
@@ -169,8 +159,8 @@ export default function Dashboard() {
 
           <ActivityHeatmap logs={allLogs} />
 
-          <div className="dashboard-charts" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
-            <WeeklyChart stats={weeklyStats} logs={allLogs} habits={habits} />
+          <div className="dashboard-charts">
+            <WeeklyChart logs={allLogs} habits={habits} />
             <MonthlyChart logs={allLogs} habits={habits} />
           </div>
         </div>

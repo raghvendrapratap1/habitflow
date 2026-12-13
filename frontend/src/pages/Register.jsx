@@ -13,11 +13,16 @@ export default function Register() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const name = form.name.trim();
+    const email = form.email.trim().toLowerCase();
+    if (!name) return toast.error('Full name is required');
+    if (!email) return toast.error('Email is required');
     if (form.password.length < 6) return toast.error('Password must be at least 6 characters');
-    const res = await dispatch(registerUser(form));
+
+    const res = await dispatch(registerUser({ name, email, password: form.password }));
     if (res.meta.requestStatus === 'fulfilled') {
       toast.success('Account created! Welcome 🎉');
-      navigate('/login');
+      navigate('/');
     } else {
       toast.error(res.payload || 'Registration failed');
     }
@@ -27,8 +32,7 @@ export default function Register() {
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
       <motion.div
         initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
-        className="glass-card"
-        style={{ width: '100%', maxWidth: '420px', padding: '48px 40px' }}
+        className="glass-card auth-card"
       >
         <div style={{ textAlign: 'center', marginBottom: '40px' }}>
           <div style={{ fontSize: '48px', marginBottom: '12px' }}>🌱</div>

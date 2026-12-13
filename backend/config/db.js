@@ -1,6 +1,19 @@
+const dns = require('dns');
 const mongoose = require('mongoose');
 const HabitLog = require('../models/HabitLog');
 const { toDayKey } = require('../utils/dates');
+
+const LOOPBACK_DNS = new Set(['127.0.0.1', '::1']);
+
+const ensurePublicDnsForSrv = (uri) => {
+  if (!uri || !uri.startsWith('mongodb+srv://')) return false;
+  const servers = dns.getServers();
+  if (!servers.length || servers.every((s) => LOOPBACK_DNS.has(s))) {
+    dns.setServers(['8.8.8.8', '1.1.1.1']);
+    return true;
+  }
+  return false;
+};
 
 const migrateLegacyLogs = async () => {
   const legacy = await HabitLog.find({
@@ -30,7 +43,19 @@ const migrateLegacyLogs = async () => {
 
 const connectDB = async () => {
   try {
-    const conn = await mongoose.connect(process.env.MONGO_URI);
+    const uri = process.env.MONGO_URI;
+    ensurePublicDnsForSrv(uri);
+    let conn;
+    try {
+      conn = await mongoose.connect(uri);
+    } catch (err) {
+      if (uri?.startsWith('mongodb+srv://') && /querySrv (ECONNREFUSED|ETIMEOUT|EREFUSED)/i.test(err.message)) {
+        dns.setServers(['8.8.8.8', '1.1.1.1']);
+        conn = await mongoose.connect(uri);
+      } else {
+        throw err;
+      }
+    }
     console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
     await migrateLegacyLogs();
   } catch (error) {

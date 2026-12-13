@@ -1,23 +1,28 @@
 const { format, subDays, parseISO, differenceInCalendarDays } = require('date-fns');
+const { parseDayKey } = require('./dates');
 
 const buildDateSet = (logs) => {
   const dates = new Set();
   for (const log of logs) {
-    dates.add(format(new Date(log.completedAt), 'yyyy-MM-dd'));
-    if (log.dayKey) dates.add(log.dayKey);
+    if (log.dayKey) {
+      dates.add(log.dayKey);
+    } else if (log.completedAt) {
+      dates.add(format(new Date(log.completedAt), 'yyyy-MM-dd'));
+    }
   }
   return dates;
 };
 
-const computeStreaks = (logs) => {
+const computeStreaks = (logs, referenceDayKey) => {
   const dates = buildDateSet(logs);
-  const today = format(new Date(), 'yyyy-MM-dd');
+  const refDate = parseDayKey(referenceDayKey) || new Date();
+  const today = format(refDate, 'yyyy-MM-dd');
   const isDoneToday = dates.has(today);
 
   let currentStreak = 0;
   const startOffset = isDoneToday ? 0 : 1;
   for (let i = startOffset; i < 365; i++) {
-    const d = format(subDays(new Date(), i), 'yyyy-MM-dd');
+    const d = format(subDays(refDate, i), 'yyyy-MM-dd');
     if (dates.has(d)) currentStreak++;
     else break;
   }
@@ -35,7 +40,7 @@ const computeStreaks = (logs) => {
     longestStreak = Math.max(longestStreak, run);
   }
 
-  return { currentStreak, longestStreak, isDoneToday };
+  return { currentStreak, longestStreak, isDoneToday, totalCompletions: dates.size };
 };
 
 module.exports = { computeStreaks, buildDateSet };

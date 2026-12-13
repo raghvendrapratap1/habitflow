@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../api/axios';
+import { logout } from '../auth/authSlice';
 
 export const fetchLogs = createAsyncThunk(
   'logs/fetchByHabit',
@@ -66,6 +67,7 @@ const logsSlice = createSlice({
       // markComplete — optimistically append
       .addCase(markComplete.fulfilled, (s, a) => {
         const { habitId, log } = a.payload;
+        if (!log) return;
         if (!s.byHabit[habitId]) s.byHabit[habitId] = { logs: [] };
         const already = s.byHabit[habitId].logs?.some(l => l._id === log._id);
         if (!already) s.byHabit[habitId].logs = [log, ...(s.byHabit[habitId].logs || [])];
@@ -81,6 +83,12 @@ const logsSlice = createSlice({
       .addCase(fetchWeeklyStats.fulfilled, (s, a) => {
         const { habitId, stats } = a.payload;
         s.byHabit[habitId] = { ...s.byHabit[habitId], weeklyStats: stats };
+      })
+
+      .addCase(logout, (s) => {
+        s.byHabit = {};
+        s.loading = false;
+        s.error = null;
       });
   },
 });
