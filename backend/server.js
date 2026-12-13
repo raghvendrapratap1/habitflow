@@ -17,13 +17,25 @@ const parseAllowedOrigins = () =>
     .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean);
 
+const isOriginAllowed = (origin, allowedOrigins) => {
+  if (!origin) return true;
+  const normalized = origin.replace(/\/+$/, '');
+  return allowedOrigins.some((pattern) => {
+    if (pattern === '*') return true;
+    if (pattern.includes('*')) {
+      const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
+      return new RegExp(`^${escaped}$`).test(normalized);
+    }
+    return pattern === normalized;
+  });
+};
+
 const createApp = () => {
   const allowedOrigins = parseAllowedOrigins();
 
   const corsOptions = {
     origin(origin, callback) {
-      const normalized = origin ? origin.replace(/\/+$/, '') : '';
-      if (!origin || allowedOrigins.includes(normalized)) {
+      if (isOriginAllowed(origin, allowedOrigins)) {
         return callback(null, true);
       }
       const err = new Error(`CORS blocked for origin: ${origin}`);
@@ -47,6 +59,18 @@ const createApp = () => {
   });
   app.get('/api/health', (req, res) => {
     res.json({ success: true, status: 'ok' });
+  });
+
+  // Ensure MongoDB is connected in serverless environments (no-op when already connected)
+  app.use('/api', async (req, res, next) => {
+    try {
+      if (process.env.NODE_ENV !== 'test' && process.env.MONGO_URI) {
+        await connectDB();
+      }
+      next();
+    } catch (err) {
+      next(err);
+    }
   });
 
   app.use('/api/auth', require('./routes/authRoutes'));

@@ -41,15 +41,31 @@ const migrateLegacyLogs = async () => {
   await HabitLog.syncIndexes();
 };
 
+let connectionPromise = null;
+let migrationDone = false;
+
 const connectDB = async () => {
-  try {
-    const uri = process.env.MONGO_URI;
-    ensurePublicDnsForSrv(uri);
+  if (mongoose.connection.readyState === 1) {
+    return mongoose.connection;
+  }
+
+  if (connectionPromise) {
+    return connectionPromise;
+  }
+
+  const uri = process.env.MONGO_URI;
+  if (!uri) {
+    throw new Error('MONGO_URI environment variable is missing');
+  }
+
+  ensurePublicDnsForSrv(uri);
+
+  connectionPromise = (async () => {
     let conn;
     try {
       conn = await mongoose.connect(uri);
     } catch (err) {
-      if (uri?.startsWith('mongodb+srv://') && /querySrv (ECONNREFUSED|ETIMEOUT|EREFUSED)/i.test(err.message)) {
+      if (uri.startsWith('mongodb+srv://') && /querySrv (ECONNREFUSED|ETIMEOUT|EREFUSED)/i.test(err.message)) {
         dns.setServers(['8.8.8.8', '1.1.1.1']);
         conn = await mongoose.connect(uri);
       } else {
@@ -57,10 +73,19 @@ const connectDB = async () => {
       }
     }
     console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
-    await migrateLegacyLogs();
+    if (!migrationDone) {
+      await migrateLegacyLogs();
+      migrationDone = true;
+    }
+    return conn.connection;
+  })();
+
+  try {
+    return await connectionPromise;
   } catch (error) {
+    connectionPromise = null;
     console.error(`❌ Error: ${error.message}`);
-    process.exit(1);
+    throw error;
   }
 };
 
