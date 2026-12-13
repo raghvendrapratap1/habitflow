@@ -95,6 +95,8 @@ const createApp = () => {
   return app;
 };
 
+const app = createApp();
+
 const startServer = async () => {
   if (!process.env.MONGO_URI) {
     throw new Error('MONGO_URI environment variable is missing');
@@ -105,16 +107,15 @@ const startServer = async () => {
 
   await connectDB();
 
-  const app = createApp();
   const PORT = process.env.PORT || 5000;
   app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
 };
 
-if (require.main === module) {
+if (!process.env.VERCEL && require.main === module) {
   startServer().catch((err) => {
     console.error('Failed to start server:', err.message);
     process.exit(1);
   });
 }
 
-module.exports = { createApp, startServer };
+module.exports = app;
